@@ -4751,7 +4751,7 @@
                         id: 1,
                         name: 'TechPro Store',
                         slug: 'techpro-store',
-                        ownerId: 'admin@eddyworld.com',
+                        ownerId: 'system@eddyworld.com',
                         type: 'mall',
                         status: 'verified',
                         logo: '🖥️',
@@ -4764,7 +4764,7 @@
                         id: 2,
                         name: 'Fashion Forward',
                         slug: 'fashion-forward',
-                        ownerId: 'admin@eddyworld.com',
+                        ownerId: 'system@eddyworld.com',
                         type: 'marketplace',
                         status: 'active',
                         logo: '👗',
@@ -4884,7 +4884,7 @@
             if (coins.length === 0) {
                 coins = [
                     {
-                        userId: 'admin@eddyworld.com',
+                        userId: 'system@eddyworld.com',
                         balance: 1000,
                         earned: 1500,
                         spent: 500,
@@ -5902,7 +5902,7 @@
                         <p><strong>Name:</strong> ${currentUser.name}</p>
                         <p><strong>Email:</strong> ${currentUser.email}</p>
                         ${currentUser.phone ? `<p><strong>Phone:</strong> ${currentUser.phone}</p>` : ''}
-                        <p><strong>Role:</strong> <span style="background: ${currentUser.role === 'admin' ? '#dc3545' : '#28a745'}; color: white; padding: 3px 10px; border-radius: 10px; font-size: 12px;">${currentUser.role}</span></p>
+        
                         <p><strong>Coins Balance:</strong> ${getUserCoinsBalance()} coins</p>
                         <p><strong>Language:</strong> ${getCurrentLanguageInfo().flag} ${getCurrentLanguageInfo().name}</p>
                     </div>
@@ -5919,11 +5919,7 @@
                             <button onclick="showChat()" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
                                 💬 My Chats
                             </button>
-                            ${currentUser.role === 'admin' ? `
-                                <button onclick="showAdminDashboard()" style="padding: 12px 25px; background: linear-gradient(135deg, #dc3545, #e83e8c); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                                    👑 Admin Panel
-                                </button>
-                            ` : ''}
+                            
                         </div>
                     </div>
                     
@@ -6162,7 +6158,7 @@
             
             if (user) {
                 currentUser = user;
-                isAdmin = user.role === 'admin';
+    
                 
                 // Load user's preferred language if set
                 if (user.preferredLanguage && user.preferredLanguage !== currentLanguage) {
@@ -6173,28 +6169,20 @@
                 updateUI();
                 closeModal('loginModal');
                 
-                // Auto-progress based on user role
-                if (isAdmin) {
-                    // Auto-show admin dashboard after login
+                // Auto-show seller dashboard if user has a shop, otherwise show main page
+                const userShop = shops.find(s => s.ownerId === currentUser.email);
+                if (userShop) {
                     setTimeout(() => {
-                        showAdminDashboard();
+                        showSellerDashboard();
                     }, 500);
-                } else {
-                    // Auto-show seller dashboard if user has a shop, otherwise show main page
-                    const userShop = shops.find(s => s.ownerId === currentUser.email);
-                    if (userShop) {
-                        setTimeout(() => {
-                            showSellerDashboard();
-                        }, 500);
-                    }
-                    
-                    // Show welcome message with data persistence info
-                    setTimeout(() => {
-                        addNotification('info', 'Welcome Back!', `Welcome back, ${user.name}! Your account data is automatically saved and will be remembered forever.`, 'normal');
-                    }, 1000);
                 }
                 
-                trackUserBehavior('login', `User ${user.name} logged in as ${isAdmin ? 'Admin' : 'Customer'}`);
+                // Show welcome message with data persistence info
+                setTimeout(() => {
+                    addNotification('info', 'Welcome Back!', `Welcome back, ${user.name}! Your account data is automatically saved and will be remembered forever.`, 'normal');
+                }, 1000);
+                
+                trackUserBehavior('login', `User ${user.name} logged in as Customer`);
                 // Remove full-page login if present
                 hideFullLoginPage();
                 showShoppingFeatures();
@@ -6254,7 +6242,7 @@
             
             users.push(newUser);
             currentUser = newUser;
-            isAdmin = false;
+
             saveToStorage();
             updateUI();
             closeModal('registerModal');
@@ -6273,13 +6261,11 @@
         }
 
         function logout() {
-            const wasAdmin = isAdmin;
             currentUser = null;
-            isAdmin = false;
             saveToStorage();
             updateUI();
-            alert(`You have been logged out successfully.${wasAdmin ? ' Admin privileges revoked.' : ''}`);
-            trackUserBehavior('logout', `User logged out${wasAdmin ? ' (was admin)' : ''}`);
+            alert('You have been logged out successfully.');
+            trackUserBehavior('logout', 'User logged out');
         }
 
         // Removed guest mode per requirements
@@ -6291,7 +6277,7 @@
             const cartIcon = document.querySelector('.cart-icon');
             const wishlistIcon = document.querySelector('.wishlist-icon');
             const userIcon = document.querySelector('.user-icon');
-            const adminIcon = document.querySelector('.admin-icon');
+
             const orderIcon = document.querySelector('.order-icon');
             const notificationIcon = document.querySelector('.notification-icon');
             
@@ -6302,7 +6288,7 @@
                 if (cartIcon) cartIcon.style.display = 'inline-block'; // Show cart for guests
                 if (wishlistIcon) wishlistIcon.classList.remove('show'); // Hide wishlist for guests
                 if (userIcon) userIcon.style.display = 'none'; // Hide user icon for guests
-                if (adminIcon) adminIcon.style.display = 'none';
+
                 if (orderIcon) orderIcon.style.display = 'none';
                 if (notificationIcon) notificationIcon.style.display = 'none'; // Hide notifications for guests
                 showShoppingFeatures(); // Show all shopping features for guests
@@ -6316,16 +6302,6 @@
                 userActions.style.display = 'flex';
                 
                 // Show user-specific actions
-                if (isAdmin) {
-                    userActions.innerHTML = `
-                        <span style="color: #667eea;">Welcome, ${currentUser.name}!</span>
-                        <a href="#" onclick="showAdminDashboard()">👑 Admin Panel</a>
-                        <a href="#" onclick="showAllOrders()">📦 Manage Orders</a>
-                        <a href="#" onclick="logout()">Logout</a>
-                    `;
-                    adminIcon.style.display = 'inline-block';
-                    orderIcon.style.display = 'none';
-                } else {
                     // Check if user has a shop
                     const userShop = shops.find(s => s.ownerId === currentUser.email);
                     if (userShop) {
@@ -6347,7 +6323,7 @@
                             <a href="#" onclick="logout()">Logout</a>
                         `;
                     }
-                    adminIcon.style.display = 'none';
+
                     orderIcon.style.display = 'inline-block';
                 }
                 
@@ -6367,44 +6343,19 @@
                 userActions.style.display = 'none';
                 cartIcon.style.display = 'none';
                 wishlistIcon.style.display = 'none';
-                adminIcon.style.display = 'none';
+
                 orderIcon.style.display = 'none';
                 notificationIcon.style.display = 'none';
             }
             
-            // Show/hide shopping features based on role
-            if (isAdmin) {
-                hideShoppingFeatures();
-                showAdminWelcome();
-            } else {
-                showShoppingFeatures();
-                hideAdminWelcome();
-            }
+            // Show shopping features for customer view
+            showShoppingFeatures();
             
             // Update language after UI changes
             translatePage();
         }
 
-        // Hide shopping features for admin view
-        function hideShoppingFeatures() {
-            const searchContainer = document.querySelector('.search-container');
-            const nav = document.querySelector('.nav');
-            const bannerSection = document.querySelector('.banner-section');
-            const sidebar = document.querySelector('.sidebar');
-            const productsSection = document.querySelector('.products-section');
-            const cartIcon = document.querySelector('.cart-icon');
-            const wishlistIcon = document.querySelector('.wishlist-icon');
-            const mainFooter = document.getElementById('main-footer');
-            
-            if (searchContainer) searchContainer.style.display = 'none';
-            if (nav) nav.style.display = 'none';
-            if (bannerSection) bannerSection.style.display = 'none';
-            if (sidebar) sidebar.style.display = 'none';
-            if (productsSection) productsSection.style.display = 'none';
-            if (cartIcon) cartIcon.style.display = 'none';
-            if (wishlistIcon) wishlistIcon.style.display = 'none';
-            if (mainFooter) mainFooter.style.display = 'none';
-        }
+
 
         // Show shopping features for customer view
         function showShoppingFeatures() {
@@ -6427,66 +6378,16 @@
             if (mainFooter) mainFooter.style.display = '';
         }
 
-        // Show admin welcome banner
-        function showAdminWelcome() {
-            // Remove existing admin welcome if any
-            hideAdminWelcome();
-            
-            const adminWelcome = document.createElement('div');
-            adminWelcome.id = 'admin-welcome';
-            adminWelcome.style.cssText = `
-                background: linear-gradient(135deg, #1d4ed8, #1e40af);
-                color: white;
-                padding: 40px 20px;
-                text-align: center;
-                margin-bottom: 30px;
-                border-radius: 20px;
-                box-shadow: 0 10px 30px rgba(29, 78, 216, 0.3);
-            `;
-            
-            adminWelcome.innerHTML = `
-                <h1 style="margin: 0 0 20px 0; font-size: 2.5em;">👑 Welcome to Eddy World Admin Panel</h1>
-                <p style="margin: 0 0 30px 0; font-size: 1.2em; opacity: 0.9;">
-                    Manage your marketplace, verify shops, handle orders, and monitor business performance
-                </p>
-                <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
-                    <button onclick="showShopVerification()" style="padding: 15px 30px; background: rgba(255,255,255,0.2); color: white; border: 2px solid rgba(255,255,255,0.3); border-radius: 25px; cursor: pointer; font-weight: 500; font-size: 16px; backdrop-filter: blur(10px);">
-                        ✅ Verify Shops
-                    </button>
-                    <button onclick="showAllOrders()" style="padding: 15px 30px; background: rgba(255,255,255,0.2); color: white; border: 2px solid rgba(255,255,255,0.3); border-radius: 25px; cursor: pointer; font-weight: 500; font-size: 16px; backdrop-filter: blur(10px);">
-                        📦 Manage Orders
-                    </button>
-                    <button onclick="displayAnalytics()" style="padding: 15px 30px; background: rgba(255,255,255,0.2); color: white; border: 2px solid rgba(255,255,255,0.3); border-radius: 25px; cursor: pointer; font-weight: 500; font-size: 16px; backdrop-filter: blur(10px);">
-                        📊 Analytics
-                    </button>
-                    <button onclick="showUserManagement()" style="padding: 15px 30px; background: rgba(255,255,255,0.2); color: white; border: 2px solid rgba(255,255,255,0.3); border-radius: 25px; cursor: pointer; font-weight: 500; font-size: 16px; backdrop-filter: blur(10px);">
-                        👥 User Management
-                    </button>
-                </div>
-            `;
-            
-            // Insert after header
-            const header = document.querySelector('header');
-            header.parentNode.insertBefore(adminWelcome, header.nextSibling);
-        }
 
-        // Hide admin welcome banner
-        function hideAdminWelcome() {
-            const adminWelcome = document.getElementById('admin-welcome');
-            if (adminWelcome) {
-                adminWelcome.remove();
-            }
-        }
+
+
+
 
         // showOrderManagement is defined later in the file
 
         // showInventoryManagement is already defined elsewhere
 
         function showUserManagement() {
-            if (!isAdmin) {
-                alert('Access denied. Admin privileges required.');
-                return;
-            }
             
             const modal = document.createElement('div');
             modal.style.cssText = `
@@ -6512,24 +6413,18 @@
                     <div style="background: #f8f9fa; border-radius: 15px; padding: 20px; margin-bottom: 20px;">
                         <h3 style="margin: 0 0 20px 0; color: #333;">Current Users</h3>
                         ${users.map(user => `
-                            <div style="background: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; border-left: 4px solid ${user.role === 'admin' ? '#dc3545' : '#28a745'};">
+                            <div style="background: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; border-left: 4px solid #28a745;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                     <div>
                                         <h4 style="margin: 0; color: #333;">${user.name}</h4>
                                         <p style="margin: 0; color: #666;">${user.email}</p>
-                                        <p style="margin: 0; color: #999; font-size: 14px;">Role: <span style="background: ${user.role === 'admin' ? '#dc3545' : '#28a745'}; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px;">${user.role}</span></p>
+                
                                     </div>
                                     <div style="display: flex; gap: 10px;">
-                                        ${user.role !== 'admin' ? `
-                                            <button onclick="changeUserRole('${user.email}', 'admin')" style="padding: 8px 20px; background: #dc3545; color: white; border: none; border-radius: 15px; cursor: pointer; font-size: 12px;">
-                                                👑 Make Admin
-                                            </button>
-                                        ` : ''}
-                                        ${user.email !== 'admin@eddyworld.com' ? `
-                                            <button onclick="deleteUser('${user.email}')" style="padding: 8px 20px; background: #ff6b6b; color: white; border: none; border-radius: 15px; cursor: pointer; font-size: 12px;">
-                                                🗑️ Delete
-                                            </button>
-                                        ` : ''}
+
+                                        <button onclick="deleteUser('${user.email}')" style="padding: 8px 20px; background: #ff6b6b; color: white; border: none; border-radius: 15px; cursor: pointer; font-size: 12px;">
+                                            🗑️ Delete
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -6548,16 +6443,7 @@
             });
         }
 
-        function changeUserRole(userEmail, newRole) {
-            const user = users.find(u => u.email === userEmail);
-            if (user) {
-                user.role = newRole;
-                saveToStorage();
-                addNotification('success', 'Role Changed', `User ${user.name} is now ${newRole}`, 'normal');
-                alert(`User ${user.name} role changed to ${newRole}`);
-                showUserManagement(); // Refresh the modal
-            }
-        }
+
 
         function deleteUser(userEmail) {
             if (confirm(`Are you sure you want to delete user ${userEmail}?`)) {
@@ -8449,134 +8335,7 @@
             saveToStorage();
         }
 
-        // Example of a simple analytics dashboard (for demonstration)
-        function displayAnalytics() {
-            const analyticsModal = document.createElement('div');
-            analyticsModal.style.cssText = `
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: rgba(0,0,0,0.5);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                z-index: 2000;
-            `;
-            
-            // Calculate some basic metrics
-            const totalUsers = users.length;
-            const activeUsers = currentUser ? 1 : 0;
-            const totalProducts = 6; // Hardcoded for demo
-            const conversionRate = customerData.pageViews > 0 ? ((cart.length / customerData.pageViews) * 100).toFixed(2) : 0;
-            
-            // Calculate order metrics
-            const totalOrders = orders.length;
-            const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
-            const pendingOrders = orders.filter(order => order.status === 'Pending').length;
-            const completedOrders = orders.filter(order => order.status === 'Delivered').length;
-            
-            analyticsModal.innerHTML = `
-                <div style="background: white; padding: 30px; border-radius: 20px; max-width: 900px; width: 95%; max-height: 85vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-                        <h2 style="color: #667eea; margin: 0;">📊 Analytics Dashboard</h2>
-                        <button onclick="this.closest('.modal').remove()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
-                    </div>
-                    
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
-                        <div style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Page Views</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${customerData.pageViews}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #ff6b6b, #ffa500); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Registered Users</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${totalUsers}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #4ecdc4, #44a08d); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Orders</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${totalOrders}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #a8edea, #fed6e3); color: #333; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Revenue</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">฿${totalRevenue.toLocaleString()}</p>
-                        </div>
-                    </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
-                        <div>
-                            <h3 style="color: #667eea; margin-bottom: 15px;">👥 User Activity</h3>
-                            <div style="background: #f8f9fa; padding: 20px; border-radius: 15px;">
-                                <p><strong>Current User:</strong> ${currentUser ? currentUser.name : 'Guest'}</p>
-                                <p><strong>User Email:</strong> ${currentUser ? currentUser.email : 'N/A'}</p>
-                                <p><strong>Wishlist Items:</strong> ${wishlist.length}</p>
-                                <p><strong>Cart Items:</strong> ${cart.length}</p>
-                                <p><strong>Search Queries:</strong> ${customerData.searchQueries.length}</p>
-                                <p><strong>Session Duration:</strong> ${Math.round((new Date() - new Date(customerData.sessionStart)) / 1000 / 60)} minutes</p>
-                            </div>
-                        </div>
-                        
-                        <div>
-                            <h3 style="color: #667eea; margin-bottom: 15px;">📦 Order Statistics</h3>
-                            <div style="background: #f8f9fa; padding: 20px; border-radius: 15px;">
-                                <p><strong>Total Orders:</strong> ${totalOrders}</p>
-                                <p><strong>Pending Orders:</strong> ${pendingOrders}</p>
-                                <p><strong>Completed Orders:</strong> ${completedOrders}</p>
-                                <p><strong>Total Revenue:</strong> ฿${totalRevenue.toLocaleString()}</p>
-                                <p><strong>Average Order Value:</strong> ฿${totalOrders > 0 ? (totalRevenue / totalOrders).toFixed(0) : 0}</p>
-                                <p><strong>Conversion Rate:</strong> ${conversionRate}%</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 30px;">
-                        <h3 style="color: #667eea; margin-bottom: 15px;">🔍 Search Analytics</h3>
-                        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px; max-height: 200px; overflow-y: auto;">
-                            ${customerData.searchQueries.length > 0 ? 
-                                customerData.searchQueries.map(query => `<p style="margin: 5px 0;">🔍 "${query}"</p>`).join('') : 
-                                '<p style="color: #666;">No search queries yet</p>'
-                            }
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 30px;">
-                        <h3 style="color: #667eea; margin-bottom: 15px;">📈 Recent User Behavior</h3>
-                        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px; max-height: 200px; overflow-y: auto;">
-                            ${customerData.userBehavior.length > 0 ? 
-                                customerData.userBehavior.slice(-10).map(item => 
-                                    `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
-                                        <span style="color: #666; font-size: 12px;">${item.timestamp.toLocaleString()}</span>
-                                        <span style="font-weight: 500;">${item.action}</span>
-                                        <span style="color: #667eea; font-size: 12px;">${item.details}</span>
-                                    </div>`
-                                ).join('') : 
-                                '<p style="color: #666;">No user behavior data yet</p>'
-                            }
-                        </div>
-                    </div>
-
-                    <div style="display: flex; gap: 15px; justify-content: center;">
-                        <button onclick="exportCustomerData()" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            📥 Export Customer Data
-                        </button>
-                        <button onclick="showAllOrders()" style="padding: 12px 25px; background: linear-gradient(135deg, #4ecdc4, #44a08d); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            📦 Manage Orders
-                        </button>
-                        <button onclick="clearCustomerData()" style="padding: 12px 25px; background: linear-gradient(135deg, #ff6b6b, #ffa500); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            🗑️ Clear Data
-                        </button>
-                    </div>
-                </div>
-            `;
-            
-            analyticsModal.classList.add('modal');
-            document.body.appendChild(analyticsModal);
-            analyticsModal.addEventListener('click', function(e) {
-                if (e.target === analyticsModal) {
-                    analyticsModal.remove();
-                }
-            });
-        }
 
         // Export customer data to JSON file
         function exportCustomerData() {
@@ -8611,22 +8370,7 @@
             alert(`📊 Data exported successfully!\n\n📈 Summary:\n- Users: ${dataToExport.summary.totalUsers}\n- Orders: ${dataToExport.summary.totalOrders}\n- Revenue: ฿${dataToExport.summary.totalRevenue.toLocaleString()}\n- Page Views: ${dataToExport.summary.totalPageViews}`);
         }
 
-        // Clear customer data (admin function)
-        function clearCustomerData() {
-            if (confirm('Are you sure you want to clear all customer data? This action cannot be undone.')) {
-                customerData = {
-                    pageViews: 0,
-                    productViews: {},
-                    searchQueries: [],
-                    cartAbandonments: 0,
-                    sessionStart: new Date(),
-                    userBehavior: []
-                };
-                saveToStorage();
-                alert('Customer data cleared successfully!');
-                displayAnalytics(); // Refresh the dashboard
-            }
-        }
+
 
         // Example of a simple cart abandonment tracking
         let cartAbandonmentTimer;
@@ -8682,207 +8426,11 @@
 
 
 
-            if (!isAdmin) {
-                alert('Access denied. Admin privileges required.');
-                return;
-            }
-            
-            const totalUsers = users.length;
-            const totalShops = shops.length;
-            const totalProducts = products.length;
-            const totalOrders = orders.length;
-            const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
-            const pendingShops = shops.filter(s => s.status === 'pending' || s.status === 'kyc_pending').length;
-            const activeShops = shops.filter(s => s.status === 'active').length;
-            const totalEscrow = escrowTransactions.reduce((sum, escrow) => sum + escrow.amount, 0);
-            const disputedEscrow = escrowTransactions.filter(e => e.status === 'disputed').length;
-            
-            const modal = document.createElement('div');
-            modal.style.cssText = `
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: rgba(0,0,0,0.5);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                z-index: 2000;
-            `;
-            
-            modal.innerHTML = `
-                <div style="background: white; padding: 30px; border-radius: 20px; max-width: 1200px; width: 95%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-                        <h2 style="color: #667eea; margin: 0;">👑 Admin Dashboard - Eddy World</h2>
-                        <button onclick="this.closest('.modal').remove()" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
-                    </div>
-                    
-                    <!-- Key Metrics -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
-                        <div style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Users</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${totalUsers}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #ff6b6b, #ffa500); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Shops</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${totalShops}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #4ecdc4, #44a08d); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Products</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${totalProducts}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #a8edea, #fed6e3); color: #333; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Orders</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">${totalOrders}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #ffd89b, #19547b); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Total Revenue</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">฿${totalRevenue.toLocaleString()}</p>
-                        </div>
-                        <div style="background: linear-gradient(135deg, #ff9a9e, #fecfef); color: white; padding: 20px; border-radius: 15px; text-align: center;">
-                            <h3 style="margin: 0 0 10px 0; font-size: 14px;">Escrow Amount</h3>
-                            <p style="font-size: 24px; font-weight: bold; margin: 0;">฿${totalEscrow.toLocaleString()}</p>
-                        </div>
-                    </div>
 
-                    <!-- Shop Management -->
-                    <div style="background: #f8f9fa; border-radius: 15px; padding: 20px; margin-bottom: 30px;">
-                        <h3 style="margin: 0 0 20px 0; color: #333;">🏪 Shop Management</h3>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;">
-                            <div style="background: white; padding: 15px; border-radius: 10px; text-align: center; border-left: 4px solid #28a745;">
-                                <h4 style="margin: 0; color: #28a745; font-size: 16px;">Active Shops</h4>
-                                <p style="font-size: 20px; font-weight: bold; margin: 5px 0 0 0; color: #333;">${activeShops}</p>
-                            </div>
-                            <div style="background: white; padding: 15px; border-radius: 10px; text-align: center; border-left: 4px solid #ffc107;">
-                                <h4 style="margin: 0; color: #ffc107; font-size: 16px;">Pending Shops</h4>
-                                <p style="font-size: 20px; font-weight: bold; margin: 5px 0 0 0; color: #333;">${pendingShops}</p>
-                            </div>
-                            <div style="background: white; padding: 15px; border-radius: 10px; text-align: center; border-left: 4px solid #dc3545;">
-                                <h4 style="margin: 0; color: #dc3545; font-size: 16px;">Disputed Escrow</h4>
-                                <p style="font-size: 20px; font-weight: bold; margin: 5px 0 0 0; color: #333;">${disputedEscrow}</p>
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
-                            <button onclick="showShopVerification()" style="padding: 12px 25px; background: linear-gradient(135deg, #28a745, #20c997); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                                ✅ Verify Shops
-                            </button>
-                            <button onclick="showKYCManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #ffc107, #fd7e14); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                                📋 KYC Management
-                            </button>
-                            <button onclick="showEscrowManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #dc3545, #e83e8c); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                                🔒 Escrow Management
-                            </button>
-                        </div>
-                    </div>
 
-                    <!-- Quick Actions -->
-                    <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px;">
-                        <button onclick="showUserManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #6f42c1, #e83e8c); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            👥 User Management
-                        </button>
-                        <button onclick="showOrderManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #fd7e14, #ff6b6b); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            📦 Order Management
-                        </button>
-                        <button onclick="showInventoryManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #20c997, #17a2b8); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            📊 Inventory Management
-                        </button>
-                        <button onclick="showLiveSessionManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #e83e8c, #6f42c1); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            📺 Live Sessions
-                        </button>
-                        <button onclick="showVoucherManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #17a2b8, #6f42c1); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            🎫 Voucher Management
-                        </button>
-                        <button onclick="showBannerManagement()" style="padding: 12px 25px; background: linear-gradient(135deg, #ff6b35, #f7931e); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            🖼️ Banner Management
-                        </button>
-                        <button onclick="displayAnalytics()" style="padding: 12px 25px; background: linear-gradient(135deg, #6c757d, #495057); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 500;">
-                            📈 Analytics
-                        </button>
-                    </div>
 
-                    <!-- Recent Activity -->
-                    <div style="background: #f8f9fa; border-radius: 15px; padding: 20px;">
-                        <h3 style="margin: 0 0 20px 0; color: #333;">🕒 Recent Activity</h3>
-                        <div style="max-height: 200px; overflow-y: auto;">
-                            ${getRecentAdminActivity()}
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            modal.classList.add('modal');
-            document.body.appendChild(modal);
-            
-            modal.addEventListener('click', function(e) {
-                if (e.target === modal) {
-                    modal.remove();
-                }
-            });
-        }
 
-        // Get recent admin activity
-        function getRecentAdminActivity() {
-            const activities = [];
-            
-            // Recent orders
-            const recentOrders = orders.slice(-5).reverse();
-            recentOrders.forEach(order => {
-                activities.push({
-                    type: 'order',
-                    text: `Order #${order.orderId} placed by ${order.buyerName}`,
-                    time: new Date(order.orderDate).toLocaleString(),
-                    priority: 'normal'
-                });
-            });
-            
-            // Recent shop activities
-            const recentShops = shops.slice(-3).reverse();
-            recentShops.forEach(shop => {
-                activities.push({
-                    type: 'shop',
-                    text: `Shop "${shop.name}" ${shop.status === 'active' ? 'activated' : 'created'}`,
-                    time: new Date(shop.createdAt).toLocaleString(),
-                    priority: 'high'
-                });
-            });
-            
-            // Recent escrow activities
-            const recentEscrow = escrowTransactions.slice(-3).reverse();
-            recentEscrow.forEach(escrow => {
-                activities.push({
-                    type: 'escrow',
-                    text: `Escrow ${escrow.status} for Order #${escrow.orderId}`,
-                    time: new Date(escrow.createdAt).toLocaleString(),
-                    priority: 'urgent'
-                });
-            });
-            
-            // Sort by time and take top 10
-            activities.sort((a, b) => new Date(b.time) - new Date(a.time));
-            
-            return activities.slice(0, 10).map(activity => `
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: white; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid ${getActivityColor(activity.priority)};">
-                    <div>
-                        <p style="margin: 0; color: #333; font-size: 14px;">${activity.text}</p>
-                        <p style="margin: 0; color: #999; font-size: 12px;">${activity.time}</p>
-                    </div>
-                    <span style="background: ${getActivityColor(activity.priority)}; color: white; padding: 3px 8px; border-radius: 10px; font-size: 10px; text-transform: uppercase;">
-                        ${activity.priority}
-                    </span>
-                </div>
-            `).join('');
-        }
 
-        // Get activity color
-        function getActivityColor(priority) {
-            switch (priority) {
-                case 'urgent': return '#dc3545';
-                case 'high': return '#ffc107';
-                case 'normal': return '#28a745';
-                default: return '#6c757d';
-            }
-        }
 
         // Show shop verification interface
         function showShopVerification() {
@@ -9263,10 +8811,6 @@
 
         // Show banner management for admin
         function showBannerManagement() {
-            if (!isAdmin) {
-                alert('Access denied. Admin privileges required.');
-                return;
-            }
             
             const modal = document.createElement('div');
             modal.style.cssText = `
